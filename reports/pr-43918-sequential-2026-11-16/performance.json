@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "cohort": "sequential-benchmark-2026-11-16",
+  "runtime": {
+    "pullRequest": 48030,
+    "headCommit": "17383abe9c5034a101b0aa5f508fdd2468e9123f",
+    "fingerprint": "sha256:0180d08b8398881a70906045b0abd6b360571936404ad3f1111528f0abe2301b",
+    "pipelineVersion": 2
+  },
+  "pullRequest": 43918,
+  "name": "ContainerService Fleet",
+  "preparationSeconds": 110.387,
+  "judgmentActiveSeconds": 132.644,
+  "judgmentObservedSeconds": 117.532,
+  "sourceActiveSeconds": 0,
+  "sourceObservedSeconds": 0,
+  "finalizationSeconds": 0.995,
+  "activePhaseTotalSeconds": 244.026,
+  "observedEndToEndSeconds": 283.494,
+  "excludedInterruptionSeconds": 0,
+  "baselines": {
+    "november11EndToEndSeconds": 398.263,
+    "november6EndToEndSeconds": 698.648,
+    "singleStageEndToEndSeconds": 281.2
+  },
+  "limits": [
+    "Zero accepted REST/downstream findings produced a validated source-association skip."
+  ],
+  "prUrl": "https://github.com/Azure/azure-rest-api-specs/pull/43918",
+  "reportUrl": "https://haolingdong-msft.github.io/typespec-assessment-reports/reports/pr-43918-sequential-2026-11-16/",
+  "assessmentJsonUrl": "https://haolingdong-msft.github.io/typespec-assessment-reports/reports/pr-43918-sequential-2026-11-16/assessment.json",
+  "generatedAt": "2026-11-16T06:32:07.513Z",
+  "safety": {
+    "scope": "rest-and-downstream-only",
+    "status": "passed",
+    "verdict": "passed",
+    "coverage": "complete"
+  },
+  "findings": {
+    "rest": 0,
+    "downstream": 0,
+    "guideline": 0,
+    "documentation": 0
+  },
+  "blockers": 0,
+  "judgmentInputBytes": 77277,
+  "sourceInputBytes": 1717,
+  "sourceItems": 0,
+  "comparison": {
+    "november11Percent": -38.72742383801658,
+    "november6Percent": -65.07168130446233,
+    "singleStagePercent": -13.219772403982924
+  }
+}

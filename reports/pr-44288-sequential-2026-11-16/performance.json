@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "cohort": "sequential-benchmark-2026-11-16",
+  "runtime": {
+    "pullRequest": 48030,
+    "headCommit": "17383abe9c5034a101b0aa5f508fdd2468e9123f",
+    "fingerprint": "sha256:0180d08b8398881a70906045b0abd6b360571936404ad3f1111528f0abe2301b",
+    "pipelineVersion": 2
+  },
+  "pullRequest": 44288,
+  "name": "HorizonDB",
+  "preparationSeconds": 84.764,
+  "judgmentActiveSeconds": 100,
+  "judgmentObservedSeconds": 115.987,
+  "sourceActiveSeconds": 59.7,
+  "sourceObservedSeconds": 68.462,
+  "finalizationSeconds": 0.525,
+  "activePhaseTotalSeconds": 244.989,
+  "observedEndToEndSeconds": 310.765,
+  "excludedInterruptionSeconds": 0,
+  "baselines": {
+    "november11EndToEndSeconds": 462.436,
+    "november6EndToEndSeconds": 795.981,
+    "singleStageEndToEndSeconds": 195.4
+  },
+  "limits": [],
+  "prUrl": "https://github.com/Azure/azure-rest-api-specs/pull/44288",
+  "reportUrl": "https://haolingdong-msft.github.io/typespec-assessment-reports/reports/pr-44288-sequential-2026-11-16/",
+  "assessmentJsonUrl": "https://haolingdong-msft.github.io/typespec-assessment-reports/reports/pr-44288-sequential-2026-11-16/assessment.json",
+  "generatedAt": "2026-11-16T06:27:13.849Z",
+  "safety": {
+    "scope": "rest-and-downstream-only",
+    "status": "failed",
+    "verdict": "failed",
+    "coverage": "complete"
+  },
+  "findings": {
+    "rest": 4,
+    "downstream": 5,
+    "guideline": 1,
+    "documentation": 0
+  },
+  "blockers": 0,
+  "judgmentInputBytes": 48653,
+  "sourceInputBytes": 31937,
+  "sourceItems": 5,
+  "comparison": {
+    "november11Percent": -47.02207440597185,
+    "november6Percent": -69.22175278053119,
+    "singleStagePercent": 25.378198567041967
+  }
+}

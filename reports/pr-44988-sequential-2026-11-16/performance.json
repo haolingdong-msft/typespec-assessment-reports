@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "cohort": "sequential-benchmark-2026-11-16",
+  "runtime": {
+    "pullRequest": 48030,
+    "headCommit": "17383abe9c5034a101b0aa5f508fdd2468e9123f",
+    "fingerprint": "sha256:0180d08b8398881a70906045b0abd6b360571936404ad3f1111528f0abe2301b",
+    "pipelineVersion": 2
+  },
+  "pullRequest": 44988,
+  "name": "Network",
+  "preparationSeconds": 559.336,
+  "judgmentActiveSeconds": 304,
+  "judgmentObservedSeconds": 277.173,
+  "sourceActiveSeconds": 63.5,
+  "sourceObservedSeconds": 68.292,
+  "finalizationSeconds": 1.338,
+  "activePhaseTotalSeconds": 928.174,
+  "observedEndToEndSeconds": 995.462,
+  "excludedInterruptionSeconds": 0,
+  "baselines": {
+    "november11EndToEndSeconds": null,
+    "november6EndToEndSeconds": 2118.669,
+    "singleStageEndToEndSeconds": 1183.4
+  },
+  "limits": [
+    "November 11 produced no validated report, so its failed attempt is not used as a successful E2E baseline.",
+    "Preparation installed the npm dependency fingerprint once in 43.810 s; target reuse took 0.044 s."
+  ],
+  "prUrl": "https://github.com/Azure/azure-rest-api-specs/pull/44988",
+  "reportUrl": "https://haolingdong-msft.github.io/typespec-assessment-reports/reports/pr-44988-sequential-2026-11-16/",
+  "assessmentJsonUrl": "https://haolingdong-msft.github.io/typespec-assessment-reports/reports/pr-44988-sequential-2026-11-16/assessment.json.gz",
+  "generatedAt": "2026-11-16T06:21:52.426Z",
+  "safety": {
+    "scope": "rest-and-downstream-only",
+    "status": "failed",
+    "verdict": "failed",
+    "coverage": "partial"
+  },
+  "findings": {
+    "rest": 6,
+    "downstream": 3,
+    "guideline": 2,
+    "documentation": 4
+  },
+  "blockers": 11,
+  "judgmentInputBytes": 916550,
+  "sourceInputBytes": 39504,
+  "sourceItems": 5,
+  "comparison": {
+    "november11Percent": null,
+    "november6Percent": -56.190702747810064,
+    "singleStagePercent": -21.567179313841482
+  }
+}

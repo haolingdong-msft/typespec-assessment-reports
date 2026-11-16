@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "cohort": "sequential-benchmark-2026-11-16",
+  "runtime": {
+    "pullRequest": 48030,
+    "headCommit": "17383abe9c5034a101b0aa5f508fdd2468e9123f",
+    "fingerprint": "sha256:0180d08b8398881a70906045b0abd6b360571936404ad3f1111528f0abe2301b",
+    "pipelineVersion": 2
+  },
+  "pullRequest": 46679,
+  "name": "Commvault",
+  "preparationSeconds": 973.916,
+  "judgmentActiveSeconds": 167.9,
+  "judgmentObservedSeconds": 1706.848,
+  "sourceActiveSeconds": 58.776,
+  "sourceObservedSeconds": 61.855,
+  "finalizationSeconds": 0.514,
+  "activePhaseTotalSeconds": 1201.106,
+  "observedEndToEndSeconds": 2802.195,
+  "excludedInterruptionSeconds": 1538.948,
+  "baselines": {
+    "november11EndToEndSeconds": 896.707,
+    "november6EndToEndSeconds": 3710.9,
+    "singleStageEndToEndSeconds": null
+  },
+  "limits": [
+    "Observed wall E2E includes a conversation/session interruption between preparation and fresh Stage 1 execution.",
+    "Active phase total excludes the measured interruption but retains preparation, both AI stages, and finalization.",
+    "Preparation includes two cold pnpm installs (302.578 s and 257.936 s); the per-run pnpm cache is not shared across PR output directories."
+  ],
+  "prUrl": "https://github.com/Azure/azure-rest-api-specs/pull/46679",
+  "reportUrl": "https://haolingdong-msft.github.io/typespec-assessment-reports/reports/pr-46679-sequential-2026-11-16/",
+  "assessmentJsonUrl": "https://haolingdong-msft.github.io/typespec-assessment-reports/reports/pr-46679-sequential-2026-11-16/assessment.json",
+  "generatedAt": "2026-11-16T06:05:06.008Z",
+  "safety": {
+    "scope": "rest-and-downstream-only",
+    "status": "failed",
+    "verdict": "failed",
+    "coverage": "partial"
+  },
+  "findings": {
+    "rest": 4,
+    "downstream": 12,
+    "guideline": 1,
+    "documentation": 0
+  },
+  "blockers": 2,
+  "judgmentInputBytes": 257848,
+  "sourceInputBytes": 73700,
+  "sourceItems": 9,
+  "comparison": {
+    "november11Percent": 33.94631691288236,
+    "november6Percent": -67.63302702848365,
+    "singleStagePercent": null
+  }
+}
