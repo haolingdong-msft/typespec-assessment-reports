@@ -75,6 +75,31 @@ The overall safety verdict covers REST and downstream SDK compatibility only.
 Azure Guidelines and Documentation Completeness remain independently reported.
 A blocked result is never presented as a compatibility pass.
 
+## November 17 unified AI-stage source association benchmark
+
+The [unified AI-stage benchmark page](cohorts/option-a-ai-source-association-2026-11-17/)
+publishes four validated reports generated across stacked PRs
+[Azure/azure-rest-api-specs#48279](https://github.com/Azure/azure-rest-api-specs/pull/48279)
+and
+[Azure/azure-rest-api-specs#48030](https://github.com/Azure/azure-rest-api-specs/pull/48030)
+using `gpt-5.6-sol-fast`. Compatibility judgment (Step 2a) and post-judgment
+TypeSpec source association (Step 2b) run sequentially inside a single AI turn,
+eliminating the separate post-judgment agent session while keeping rejected
+candidates out of source prompts.
+
+| Azure/azure-rest-api-specs PR | Report | Unified AI stage | Active phase total | Observed E2E |
+| --- | --- | ---: | ---: | ---: |
+| 46679 | [Report](reports/pr-46679-ai-source-association-2026-11-17/) / [JSON](reports/pr-46679-ai-source-association-2026-11-17/assessment.json) | 2.78 min | 5.17 min | 6.85 min |
+| 44988 | [Report](reports/pr-44988-ai-source-association-2026-11-17/) / [JSON (gzip)](reports/pr-44988-ai-source-association-2026-11-17/assessment.json.gz) | 3.66 min | 13.27 min | 13.64 min |
+| 44288 | [Report](reports/pr-44288-ai-source-association-2026-11-17/) / [JSON](reports/pr-44288-ai-source-association-2026-11-17/assessment.json) | 2.15 min | 3.57 min | 4.11 min |
+| 43918 | [Report](reports/pr-43918-ai-source-association-2026-11-17/) / [JSON](reports/pr-43918-ai-source-association-2026-11-17/assessment.json) | 1.96 min | 3.72 min | 4.06 min |
+
+See the cohort
+[performance JSON](cohorts/option-a-ai-source-association-2026-11-17/performance.json)
+for full stage timings, input byte sizes, source attribution outcomes (`36/36 = 100%`),
+and comparisons against both the November 16 two-stage baseline (`-28.6%` AI stage)
+and Option B single-call joint schema (`-26.0%` AI stage).
+
 ## November 16 sequential four-PR benchmark
 
 The [sequential benchmark page](cohorts/sequential-benchmark-2026-11-16/)

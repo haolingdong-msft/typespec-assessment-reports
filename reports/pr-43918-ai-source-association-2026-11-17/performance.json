@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "cohort": "option-a-ai-source-association-2026-11-17",
+  "runtime": {
+    "pullRequests": [
+      48279,
+      48030
+    ],
+    "pr1Commit": "9482119f5f7a0c8401a7861a35d63de6af165453",
+    "pr2Commit": "4004e4dfb99c5c6ac13148b5aa7977eda05edb45",
+    "benchmarkSourceCommit": "3442304277c743b708563a0ad09f891e88b1eb8f",
+    "model": "gpt-5.6-sol-fast",
+    "pipelineVersion": 2
+  },
+  "pullRequest": 43918,
+  "name": "ContainerService Fleet",
+  "preparationSeconds": 105.102,
+  "stage2ActiveSeconds": 117.826,
+  "step2aActiveSeconds": 99.645,
+  "step2bObservedSeconds": 0,
+  "step2bWrapupSeconds": 18.052,
+  "judgmentObservedSeconds": 119.117,
+  "finalizationSeconds": 0.472,
+  "activePhaseTotalSeconds": 223.4,
+  "observedEndToEndSeconds": 243.453,
+  "safety": {
+    "scope": "rest-and-downstream-only",
+    "status": "passed",
+    "verdict": "passed",
+    "coverage": "complete"
+  },
+  "findings": {
+    "rest": 0,
+    "downstream": 0,
+    "guideline": 4,
+    "documentation": 0
+  },
+  "blockers": 0,
+  "blockersDetail": [],
+  "judgmentInputRawBytes": 77277,
+  "judgmentInputCompactBytes": 46608,
+  "sourceInputRawBytes": 0,
+  "sourceInputCompactBytes": 0,
+  "telemetrySourceInputBytes": 0,
+  "sourceStatus": "not-applicable",
+  "sourceItems": 0,
+  "sourceQueriesCount": 0,
+  "outcomesByItem": {
+    "keep": 0,
+    "refine": 0,
+    "associate": 0,
+    "unresolved": 0
+  },
+  "outcomesByFinding": {
+    "keep": 0,
+    "refine": 0,
+    "associate": 0,
+    "unresolved": 0
+  },
+  "confirmedFindingsTotal": 0,
+  "confirmedFindingsWithDisplaySource": 0,
+  "prUrl": "https://github.com/Azure/azure-rest-api-specs/pull/43918",
+  "reportUrl": "https://haolingdong-msft.github.io/typespec-assessment-reports/reports/pr-43918-ai-source-association-2026-11-17/",
+  "assessmentJsonUrl": "https://haolingdong-msft.github.io/typespec-assessment-reports/reports/pr-43918-ai-source-association-2026-11-17/assessment.json",
+  "generatedAt": "2026-11-16T08:52:39.907Z",
+  "baselines": {
+    "prepSeconds": 110.387,
+    "aiStageSeconds": 132.644,
+    "stage1Seconds": 132.644,
+    "stage2Seconds": 0,
+    "activeTotalSeconds": 244.026,
+    "observedE2eSeconds": 283.494,
+    "optionBAiStageSeconds": 192.63
+  },
+  "comparison": {
+    "aiStageVsTwoStagePercent": -11.171255390368213,
+    "aiStageVsOptionBPercent": -38.83299589887349,
+    "activeTotalVsTwoStagePercent": -8.452378025292388
+  }
+}
