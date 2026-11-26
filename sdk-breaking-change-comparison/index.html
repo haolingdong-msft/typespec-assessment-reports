@@ -961,8 +961,8 @@
         <div class="box highlight-warn" style="padding:15px 18px;">
           <h4 style="font-size:14px;margin-bottom:8px;">Key Takeaways from the Data</h4>
           <p style="color:var(--text);font-size:12.6px;line-height:1.6;">
-            1. <strong>Where <code>SdkBreakingChangeDetectTool</code> excels:</strong> Migration categories &mdash; <code>conversion-need resolve</code> achieves a <strong>94.1%</strong> auto-patch rate in <code>client.tsp</code>, and <code>conversion-by design</code> achieves <strong>94.1%</strong> clean identification as expected accepts.<br/><br/>
-            2. <strong>Where client-layer mitigation hits a wall:</strong> On <code>unknown</code> (<strong>77.8% fail ❌</strong>) and <code>spec change</code> (<strong>75% had no recipe in Analysis; 57.7% fail ❌ in Mitigation</strong>) &mdash; because <code>client.tsp</code> cannot revert a changed PATCH model, LRO transition, removed enum value, or missing <code>@added</code>/<code>@removed</code> decorator.<br/><br/>
+            1. <strong>Conversion vs. Non-Conversion Split:</strong> On <code>conversion-*</code> items (51), only <strong>3.9% (2/51) fail ❌</strong> (94.1% patched or cleanly accepted). On <strong>non-conversion items (112)</strong>, <strong>48.2% (54/112) fail mitigation ❌</strong> (<strong>96.4%</strong> of all 56 failures; only <strong>25.0%</strong> get a code patch) &mdash; leaving <strong>78.3% (18/23) of PRs</strong> with &ge;1 unresolved ❌ item.<br/><br/>
+            2. <strong>Why client-layer mitigation hits a wall:</strong> Excluding emitter diffs, <strong>62.9% (44/70)</strong> of <code>spec change + unknown</code> items fail ❌ (<code>57.7%</code> in <code>spec change</code>, <code>77.8%</code> in <code>unknown</code>) because <code>client.tsp</code> cannot revert altered PATCH/LRO shapes, removed enums, or missing <code>@added</code>/<code>@removed</code> decorators.<br/><br/>
             3. <strong>Zero actual conversion PRs in the sample (0/24):</strong> All 58 <code>conversion-*</code> items occurred on already-converted TypeSpec services whose SDKs had not shipped a TypeSpec GA yet.
           </p>
         </div>
