@@ -994,7 +994,7 @@
       <div class="bar-row">
         <div class="bar-meta">
           <strong>Java (<code>docs/breaking-changes-mitigation.md</code>)</strong>
-          <span><strong>11 documented patterns</strong> &middot; Spec Inputs = <strong>63.6%</strong> (7/11) &middot; CodeGen = <strong>0%</strong> &middot; Custom Code = <strong>0%</strong></span>
+          <span><strong>11 patterns (10/11 = 90.9% Conversion)</strong> &middot; Spec Inputs = <strong>63.6%</strong> (7/11) &middot; CodeGen = <strong>0%</strong> &middot; Custom Code = <strong>0%</strong></span>
         </div>
         <div class="stacked-bar" style="height:32px;">
           <div class="seg r-tsp" style="width:36.4%;" title="client.tsp: 4/11 (36.4%)">client.tsp: 4 (36.4%)</div>
@@ -1002,7 +1002,7 @@
           <div class="seg r-accept" style="width:36.3%;" title="Accept break: 4/11 (36.4%)">Accept: 4 (36.4%)</div>
         </div>
         <div class="bar-sub">
-          <span><strong>100% Spec-Repo or Accept:</strong> Java routes every fixable pattern to <code>client.tsp</code> (36.4%) or <code>tspconfig.yaml</code> (27.3%), and auto-accepts the remaining 36.4% migration diffs. Zero rules use SDK <code>customization/</code> code or generator synthesis.</span>
+          <span><strong>90.9% (10/11) Swagger&rarr;TSP Conversion Focus:</strong> Only #1 (optional parameter) targets ongoing API evolution; the other 10 are migration rules routed to <code>client.tsp</code> (36.4%), <code>tspconfig.yaml</code> (27.3%), or auto-accept (36.4%).</span>
         </div>
       </div>
 
@@ -1030,21 +1030,21 @@
       <table class="cmp">
         <thead>
           <tr>
-            <th colspan="2">Java: All 11 Documented Patterns (<code>breaking-changes-mitigation.md</code>)</th>
+            <th colspan="2">Java: All 11 Patterns (<strong>10/11 = 90.9% Conversion</strong> &middot; 1/11 Ongoing Spec)</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td>1. Adding optional parameter to method</td><td><span class="badge ok">tspconfig.yaml</span> <code>advanced-versioning: true</code></td></tr>
-          <tr><td>2. Similar old and new public types</td><td><span class="badge det">client.tsp</span> <code>@@clientName(..., "java")</code></td></tr>
-          <tr><td>3. Property or accessor renaming</td><td><span class="badge det">client.tsp</span> <code>@@clientName(..., "java")</code></td></tr>
-          <tr><td>4. Manager naming changes</td><td><span class="badge ok">tspconfig.yaml</span> <code>service-name: ...</code></td></tr>
-          <tr><td>5. <code>serviceClient()</code> return type changes</td><td><span class="badge det">client.tsp</span> <code>@@clientName(..., "java")</code></td></tr>
-          <tr><td>6. <code>Object</code> &rarr; <code>Map</code> (<code>Record&lt;unknown&gt;</code>)</td><td><span class="badge det">client.tsp</span> <code>@@alternateType(..., unknown, "java")</code></td></tr>
-          <tr><td>7. <code>Object</code> &rarr; <code>BinaryData</code> (<code>unknown</code>)</td><td><span class="badge ok">tspconfig.yaml</span> <code>use-object-for-unknown: true</code></td></tr>
-          <tr><td>8. Pageable wrapper models removed (<code>*ListResult</code>)</td><td><span class="badge warn">Accept</span> Emitter migration by design</td></tr>
-          <tr><td>9. Constructors changed to <code>private</code> access</td><td><span class="badge warn">Accept</span> Emitter migration by design</td></tr>
-          <tr><td>10. <code>validate()</code> helper removed</td><td><span class="badge warn">Accept</span> Emitter migration by design</td></tr>
-          <tr><td>11. <code>java.util.UUID</code> &rarr; <code>String</code></td><td><span class="badge warn">Accept</span> Preferred Java surface</td></tr>
+          <tr><td>1. Adding optional parameter <span class="badge ok">Spec Evolution</span></td><td><span class="badge ok">tspconfig.yaml</span> <code>advanced-versioning: true</code></td></tr>
+          <tr><td>2. Similar old &amp; new public types <span class="badge ai">Conversion</span></td><td><span class="badge det">client.tsp</span> <code>@@clientName(..., "java")</code></td></tr>
+          <tr><td>3. Property / accessor renaming <span class="badge ai">Conversion</span></td><td><span class="badge det">client.tsp</span> <code>@@clientName(..., "java")</code></td></tr>
+          <tr><td>4. Manager naming changes <span class="badge ai">Conversion</span></td><td><span class="badge ok">tspconfig.yaml</span> <code>service-name: ...</code></td></tr>
+          <tr><td>5. <code>serviceClient()</code> return type <span class="badge ai">Conversion</span></td><td><span class="badge det">client.tsp</span> <code>@@clientName(..., "java")</code></td></tr>
+          <tr><td>6. <code>Object</code> &rarr; <code>Map</code> (<code>Record&lt;unknown&gt;</code>) <span class="badge ai">Conversion</span></td><td><span class="badge det">client.tsp</span> <code>@@alternateType(..., unknown, "java")</code></td></tr>
+          <tr><td>7. <code>Object</code> &rarr; <code>BinaryData</code> (<code>unknown</code>) <span class="badge ai">Conversion</span></td><td><span class="badge ok">tspconfig.yaml</span> <code>use-object-for-unknown: true</code></td></tr>
+          <tr><td>8. Pageable wrappers removed (<code>*ListResult</code>) <span class="badge ai">Conversion</span></td><td><span class="badge warn">Accept</span> Emitter migration by design</td></tr>
+          <tr><td>9. Constructors changed to <code>private</code> <span class="badge ai">Conversion</span></td><td><span class="badge warn">Accept</span> Emitter migration by design</td></tr>
+          <tr><td>10. <code>validate()</code> helper removed <span class="badge ai">Conversion</span></td><td><span class="badge warn">Accept</span> Emitter migration by design</td></tr>
+          <tr><td>11. <code>java.util.UUID</code> &rarr; <code>String</code> <span class="badge ai">Conversion</span></td><td><span class="badge warn">Accept</span> Preferred Java surface</td></tr>
         </tbody>
       </table>
 
