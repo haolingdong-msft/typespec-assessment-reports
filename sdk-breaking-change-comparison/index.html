@@ -1,0 +1,1274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SDK Breaking Change Detection & Mitigation Architecture</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #59636e;
+      --blue: #0969da;
+      --blue-bg: #ddf4ff;
+      --purple: #8250df;
+      --purple-bg: #fbefff;
+      --amber: #9a6700;
+      --amber-bg: #fff8c5;
+      --green: #1a7f37;
+      --green-bg: #dafbe1;
+      --red: #cf222e;
+      --red-bg: #ffebe9;
+      --code-bg: #f0f3f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 28px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+    header {
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .stage {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(31,35,40,0.04);
+      position: relative;
+    }
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #eaeef2;
+    }
+    .stage-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--blue);
+      flex-shrink: 0;
+    }
+    .step-num.purple { background: var(--purple); }
+    .step-num.amber { background: #bf8700; }
+    .step-num.green { background: var(--green); }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .badge.det { background: var(--blue-bg); color: var(--blue); }
+    .badge.ai { background: var(--purple-bg); color: var(--purple); }
+    .badge.warn { background: var(--amber-bg); color: var(--amber); }
+    .badge.ok { background: var(--green-bg); color: var(--green); }
+    .badge.err { background: var(--red-bg); color: var(--red); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+
+    @media (max-width: 820px) {
+      .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; }
+    }
+
+    .box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 13px;
+      background: #fafbfc;
+      font-size: 12.8px;
+    }
+    .box h4 {
+      margin: 0 0 5px;
+      font-size: 13px;
+      font-weight: 650;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .box p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12.2px;
+    }
+    .box.highlight-warn {
+      background: #fffdf2;
+      border-color: #eac54f;
+    }
+    .box.highlight-ai {
+      background: #fdfaff;
+      border-color: #d8b9ff;
+    }
+    .box.route-ok {
+      background: #f6fff8;
+      border-color: #82e596;
+    }
+    .box.route-fail {
+      background: #fff8f7;
+      border-color: #ffaba8;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+      word-break: break-word;
+    }
+    pre {
+      margin: 10px 0 0;
+      padding: 10px 12px;
+      background: #1f2328;
+      color: #e6edf3;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      overflow-x: auto;
+      line-height: 1.45;
+    }
+    .connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .arrow-line {
+      width: 2px;
+      height: 14px;
+      background: #8c959f;
+    }
+    .arrow-pill {
+      background: #eaeef2;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 12px;
+      font-size: 11.5px;
+      color: var(--text);
+    }
+    .arrow-head {
+      width: 0;
+      height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 7px solid #8c959f;
+    }
+    .callout {
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 12.3px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .callout.warn {
+      background: var(--amber-bg);
+      color: #633c01;
+      border: 1px solid #eac54f;
+    }
+    .cat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .cat-pill {
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+    }
+    .cat-pill strong { color: var(--text); }
+    .cat-pill span { color: var(--muted); }
+
+    .topnav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+      padding: 10px 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+      box-shadow: 0 2px 6px rgba(31,35,40,0.06);
+    }
+    .topnav a {
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: 6px;
+      background: #f0f3f6;
+      border: 1px solid transparent;
+    }
+    .topnav a:hover {
+      background: var(--blue-bg);
+      color: var(--blue);
+      border-color: #80ccff;
+    }
+    .section-divider {
+      margin: 36px 0 18px;
+      padding-top: 24px;
+      border-top: 2px dashed var(--border);
+    }
+    .section-divider h2 {
+      margin: 0 0 5px;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .section-divider p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.2px;
+    }
+    .callout.ok {
+      background: var(--green-bg);
+      color: #116329;
+      border: 1px solid #82e596;
+    }
+    .callout.info {
+      background: var(--blue-bg);
+      color: #0550ae;
+      border: 1px solid #80ccff;
+    }
+    table.cmp {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 12.6px;
+    }
+    table.cmp th, table.cmp td {
+      padding: 11px 14px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid #eaeef2;
+    }
+    table.cmp th {
+      background: #f0f3f6;
+      font-weight: 700;
+      font-size: 12.8px;
+    }
+    table.cmp tr:last-child td { border-bottom: none; }
+    .pro { color: var(--green); font-weight: 700; }
+    .con { color: var(--red); font-weight: 700; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 820px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 4px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .bar-row {
+      margin-bottom: 15px;
+    }
+    .bar-row:last-child { margin-bottom: 0; }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      margin-bottom: 5px;
+    }
+    .bar-meta strong { font-size: 13.5px; }
+    .bar-meta span { font-size: 12px; color: var(--muted); }
+    .stacked-bar {
+      display: flex;
+      width: 100%;
+      height: 28px;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #eaeef2;
+      border: 1px solid rgba(31,35,40,0.08);
+    }
+    .seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      padding: 0 4px;
+    }
+    .bar-sub {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 5px;
+      font-size: 11.6px;
+      color: var(--muted);
+    }
+    /* Category palette */
+    .c-spec { background: #0969da; }
+    .c-emit { background: #8250df; }
+    .c-cdes { background: #2da44e; }
+    .c-cres { background: #098268; }
+    .c-unk  { background: #d4a72c; color: #1f2328; }
+    /* Mitigation palette */
+    .m-patch  { background: #1a7f37; }
+    .m-accept { background: #54aeff; color: #0a3069; }
+    .m-fail   { background: #cf222e; }
+    /* Mechanism palette for Java vs .NET catalog chart */
+    .r-tsp    { background: #0969da; }
+    .r-cfg    { background: #098268; }
+    .r-hybrid { background: #8250df; }
+    .r-gen    { background: #bf8700; }
+    .r-accept { background: #54aeff; color: #0a3069; }
+    .r-manual { background: #6e7781; }
+    a.doc-link {
+      color: var(--blue);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    a.doc-link:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Downstream SDK Breaking Change Detection: Two Architectures Compared</h1>
+      <p class="subtitle">Comparing <code>SdkBreakingChangeDetectTool</code> (Package-Exact GA Gate) vs. <code>azure-typespec-assessment</code> (Spec-Causal TCGC Graph)</p>
+    </header>
+
+    <nav class="topnav">
+      <a href="#part-sdk-tool">1. SdkBreakingChangeDetectTool Flow</a>
+      <a href="#part-assessment">2. Assessment Skill Flow</a>
+      <a href="#part-empirical">3. Go / JS / Python PR Stats</a>
+      <a href="#part-catalog-split">4. Java vs. .NET Catalog Split</a>
+      <a href="#part-pitch">5. Value Pitch (3 Pillars)</a>
+      <a href="#part-references">6. References</a>
+      <a href="#part-comparison">7. Pros &amp; Cons + 80/20 Summary</a>
+    </nav>
+
+    <div id="part-sdk-tool" class="section-divider" style="margin-top:0;padding-top:0;border-top:none;">
+      <h2>Part 1: <code>SdkBreakingChangeDetectTool</code> Architecture (PR / Release Gate)</h2>
+      <p>3-stage pipeline across <code>azure-rest-api-specs</code> (PR CI) &middot; <code>azure-sdk-tools</code> (<code>azsdk-cli</code>) &middot; <code>azure-sdk-for-{lang}</code> (5 language repos)</p>
+    </div>
+
+    <!-- Stage 0 -->
+    <section class="stage">
+      <div class="stage-header">
+        <div class="stage-title">
+          <span class="step-num">0</span>
+          <span>Preparation: Candidate Package Generation &amp; Build</span>
+        </div>
+        <span class="badge det">Deterministic &middot; Requires Target SDK Repo Clone + Language Toolchain</span>
+      </div>
+      <div class="grid-3">
+        <div class="box">
+          <h4>Input: TypeSpec Project</h4>
+          <p>Reads <code>tspconfig.yaml</code>, <code>main.tsp</code>, and <code>client.tsp</code> from the PR head (or local working directory).</p>
+        </div>
+        <div class="box">
+          <h4>1. Generate Candidate SDK</h4>
+          <p>Runs <code>azsdk pkg generate</code> to emit generated SDK code into the target language repository package directory.</p>
+        </div>
+        <div class="box">
+          <h4>2. Build Package Artifacts</h4>
+          <p>Runs <code>azsdk pkg build</code> (skipped for Python; .NET passes <code>/p:RunApiCompat=false</code> to defer compatibility checks to Stage 1).</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="connector">
+      <div class="arrow-line"></div>
+      <div class="arrow-pill">Pass built local package directory &rarr; Invoke <code>azsdk pkg detect-breaking-change</code></div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- Stage 1 -->
+    <section class="stage">
+      <div class="stage-header">
+        <div class="stage-title">
+          <span class="step-num">1</span>
+          <span>Stage 1: Native Language Detection (Compared Against Latest Shipped GA Package)</span>
+        </div>
+        <span class="badge det">Deterministic Ground Truth &middot; Configured via eng/swagger_to_sdk_config.json (getSdkChangesScript)</span>
+      </div>
+
+      <div class="grid-5">
+        <div class="box">
+          <h4>.NET <span class="badge warn">PR Label Off</span></h4>
+          <p><code>Get-SdkChanges.ps1</code><br/>Forward <strong>ApiCompat</strong> (<code>CP0001-21</code>) vs. latest NuGet GA DLL; reverse pass extracts additions + structured <code>details</code>.</p>
+        </div>
+        <div class="box">
+          <h4>Java <span class="badge warn">PR Label Off</span></h4>
+          <p><code>GetSDKChanges.ps1</code><br/>Downloads Maven Central GA JAR; <strong>JApiCmp</strong> builds Markdown diff, <strong>mvn revapi:check</strong> decides boolean flag.</p>
+        </div>
+        <div class="box">
+          <h4>Go <span class="badge ok">Active in PR</span></h4>
+          <p><code>generator changelog</code><br/>Compares exported Go symbols and signatures against the latest released module version.</p>
+        </div>
+        <div class="box">
+          <h4>JS / TS <span class="badge ok">Active in PR</span></h4>
+          <p><code>changelog-tool</code><br/>Compares exported public API surface against the latest GA package on npm.</p>
+        </div>
+        <div class="box">
+          <h4>Python <span class="badge ok">Active in PR</span></h4>
+          <p><code>sdk_changelog.py</code><br/>Compares public modules, models, and method signatures against the latest GA release on PyPI.</p>
+        </div>
+      </div>
+
+      <pre>{
+  "hasBreakingChange": true,
+  "changes": "### Breaking Changes\n- Function `*PoolClient.Update` parameter(s) changed...\n### Features Added\n...",
+  "details": { "baselineVersion": "1.7.0", "apiChanges": [...] }   // Structured details emitted by .NET only
+}</pre>
+      <div class="callout warn">
+        <span>⚠️</span>
+        <div><strong>Architectural Trait (GA Baseline + Flattened Markdown):</strong> Compares against the <strong>last shipped GA package</strong> rather than the PR base branch (unshipped <code>main</code> drift is reported too). Exits early if <code>hasBreakingChange == false</code> or <code>--changes-only</code> is set.</div>
+      </div>
+    </section>
+
+    <div class="connector">
+      <div class="arrow-line"></div>
+      <div class="arrow-pill">When <code>hasBreakingChange = true</code> &rarr; Enter <code>SdkBreakingChangeClassificationService</code></div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- Stage 2 -->
+    <section class="stage">
+      <div class="stage-header">
+        <div class="stage-title">
+          <span class="step-num purple">2</span>
+          <span>Stage 2: Single-Prompt Root-Cause Merging &amp; Recipe Lookup (AI Classification — Read-Only)</span>
+        </div>
+        <span class="badge ai">Copilot Agent &middot; SdkBreakingChangeClassificationTemplate.cs</span>
+      </div>
+
+      <div class="grid-3">
+        <div class="box">
+          <h4>Input ①: Detector Markdown</h4>
+          <p>Raw <code>changes</code> string from Stage 1 (every original bullet must appear verbatim once across <code>originBreaks[]</code>).</p>
+        </div>
+        <div class="box highlight-ai">
+          <h4>Input ②: Language Pattern Catalog</h4>
+          <p>Injects full <code>sdkBreakingChangePatternFile</code> (e.g., <a class="doc-link" href="https://github.com/Azure/azure-sdk-for-java/blob/main/docs/breaking-changes-mitigation.md" target="_blank" rel="noopener noreferrer">Java's <code>breaking-changes-mitigation.md</code></a>, <a class="doc-link" href="https://github.com/Azure/azure-sdk-for-net/blob/main/doc/dev/SDKBreakingChanges.md" target="_blank" rel="noopener noreferrer">.NET's <code>SDKBreakingChanges.md</code></a>) to populate <code>resolution</code> on match.</p>
+        </div>
+        <div class="box highlight-warn">
+          <h4>Input ③: Post-Change .tsp Snapshot</h4>
+          <p>Read-only file lookup over <code>client.tsp &rarr; back-compatible.tsp &rarr; main.tsp</code>.<br/><strong>⚠️ No .tsp Git Diff!</strong> Deleted declarations cannot be found.</p>
+        </div>
+      </div>
+
+      <div class="cat-pills">
+        <div class="cat-pill"><strong>spec change</strong> <span>(28.2% &middot; API/model contract change)</span></div>
+        <div class="cat-pill"><strong>emitter change</strong> <span>(23.2% &middot; codegen rule difference)</span></div>
+        <div class="cat-pill"><strong>conversion-by design</strong> <span>(19.3% &middot; expected migration diff &rarr; Accept)</span></div>
+        <div class="cat-pill" style="border-color:#eac54f;background:#fffdf2;"><strong>unknown</strong> <span>(16.6% of items / 58.3% of PRs &middot; unverified root cause)</span></div>
+        <div class="cat-pill"><strong>conversion-need resolve</strong> <span>(12.7% &middot; migration gap needing client.tsp)</span></div>
+      </div>
+
+      <pre>{
+  "breakingChange": "[Model WebPubSubResource renamed] SDK struct ResourceInfo renamed to Resource...",
+  "category": "conversion-need resolve",
+  "mitigationStrategy": "client customization",   // Required for .NET only: generator | client customization | manual
+  "resolution": "Add @@clientName(Microsoft.SignalRService.WebPubSubResource, \"ResourceInfo\", \"go\") in client.tsp",
+  "typespecCode": "model WebPubSubResource is TrackedResource&lt;...&gt;",
+  "originBreaks": [ "...exact detector bullet #1...", "...exact detector bullet #2..." ]
+}</pre>
+    </section>
+
+    <div class="connector">
+      <div class="arrow-line"></div>
+      <div class="arrow-pill">Post PR Analysis comment &middot; Invoke <code>azsdk typespec client customized-update</code> per item</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- Stage 3 -->
+    <section class="stage">
+      <div class="stage-header">
+        <div class="stage-title">
+          <span class="step-num green">3</span>
+          <span>Stage 3: Secondary Routing by Edit Target &amp; Mitigation (CustomizedCodeUpdateTool)</span>
+        </div>
+        <span class="badge ai">FeedbackClassificationTemplate 4-Way Dispatch (Routed by Fix Surface, Not by the 5 Categories)</span>
+      </div>
+
+      <div class="grid-4">
+        <div class="box route-ok">
+          <h4>1. SUCCESS <span class="badge ok">38.9%</span></h4>
+          <p><strong>Trigger:</strong> Recipe says <em>"Accept this breaking change"</em> (e.g., removed <code>*ListResult</code>).<br/><strong>Action:</strong> ✔️ No code edits; suppress via <code>sdk-suppressions.yaml</code> or <code>-Approved</code> label.</p>
+        </div>
+        <div class="box route-ok">
+          <h4>2. TSP_APPLICABLE <span class="badge ok">26.5%</span></h4>
+          <p><strong>Trigger:</strong> Fixable via client decorators or emitter options.<br/><strong>Action:</strong> ✔️ Edits <code>client.tsp</code> / <code>tspconfig.yaml</code>, validates with <code>tsp compile</code>, and posts <code>git diff</code> on PR.</p>
+        </div>
+        <div class="box">
+          <h4>3. CODE_CUSTOMIZATION</h4>
+          <p><strong>Trigger:</strong> Requires handwritten SDK custom/partial class changes.<br/><strong>Action:</strong> Patched &amp; rebuilt locally when <code>editScope=All</code>; <strong>skipped in Spec PR CI</strong> (<code>editScope=SpecInputs</code>).</p>
+        </div>
+        <div class="box route-fail">
+          <h4>4. MANUAL <span class="badge err">34.6% ❌</span></h4>
+          <p><strong>Trigger:</strong> Core <code>.tsp</code> contract changes (76.5% of <code>spec change</code>) or <code>unknown</code>.<br/><strong>Action:</strong> ❌ Unresolvable in client layer; emits <code>sdk-suppressions.yaml</code> snippet for manual review.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PART 2: ASSESSMENT SKILL -->
+    <div id="part-assessment" class="section-divider">
+      <h2>Part 2: <code>azure-typespec-assessment</code> Downstream Breaking Detection (Pre-PR Spec-Causal Graph)</h2>
+      <p>Pure Node.js pipeline inside <code>azure-rest-api-specs</code> &mdash; deterministic dual-revision TCGC graph diffing + bounded candidate judgment (tens of seconds, zero SDK repo clones)</p>
+    </div>
+
+    <!-- Assessment Stage 0 -->
+    <section class="stage">
+      <div class="stage-header">
+        <div class="stage-title">
+          <span class="step-num">0</span>
+          <span>Stage 0: Isolated Dual-Revision Preparation &amp; TCGC Compilation</span>
+        </div>
+        <span class="badge det">Deterministic &middot; prepare-assessment.ts + compiler-runner.ts</span>
+      </div>
+      <div class="grid-3">
+        <div class="box route-ok">
+          <h4>1. Diff-Isolated Sparse Worktrees</h4>
+          <p>Compares <code>merge-base</code> (e.g., <code>origin/main</code>) vs. <code>HEAD</code> + staged/unstaged/untracked changes. <strong>0% unshipped GA baseline noise.</strong></p>
+        </div>
+        <div class="box">
+          <h4>2. Source Index &amp; API Version Pair</h4>
+          <p><code>source-index.ts</code> maps exact changed <code>.tsp</code> hunks &amp; declarations; <code>api-version-selection.ts</code> resolves baseline vs. target version projections.</p>
+        </div>
+        <div class="box">
+          <h4>3. Dual TCGC Graph Emission</h4>
+          <p>Compiles <strong>both</strong> baseline and target <code>.tsp</code> revisions with <code>@azure-tools/typespec-client-generator-core</code> into structured TCGC YAML graphs.</p>
+        </div>
+      </div>
+      <div class="callout warn">
+        <span>⚠️</span>
+        <div><strong>Scope Boundary:</strong> Runs TCGC unscoped (language-neutral IR). Language-scoped decorators (<code>"csharp"</code>, <code>"!(javascript, java)"</code>), emitter-specific flags, and legacy Swagger GA packages are not represented in the deterministic TCGC diff.</div>
+      </div>
+    </section>
+
+    <div class="connector">
+      <div class="arrow-line"></div>
+      <div class="arrow-pill">Pass <code>preparation-manifest.json</code> + <code>source-index.json</code> + before/after TCGC YAML &rarr; <code>analyze-downstream-breaking.ts</code></div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- Assessment Stage 1 -->
+    <section class="stage">
+      <div class="stage-header">
+        <div class="stage-title">
+          <span class="step-num">1</span>
+          <span>Stage 1: Deterministic Identity Pairing, Candidate Rules &amp; Reference-Graph Propagation</span>
+        </div>
+        <span class="badge det">100% Deterministic Node.js &middot; Zero LLM Guessing</span>
+      </div>
+
+      <div class="grid-3">
+        <div class="box route-ok">
+          <h4>Exact Symbol Lineage</h4>
+          <p>Pairs baseline &harr; target symbols strictly via <code>crossLanguageDefinitionId</code> and explicit <code>@renamedFrom</code> (never guesses renames from similar names).</p>
+        </div>
+        <div class="box">
+          <h4>18 Deterministic Candidate Rules</h4>
+          <p>Compares normalized Methods (<code>removed</code>, <code>parameters</code>, <code>response</code>, <code>kind/paging/lro</code>), Types (<code>property-removed/changed/added-required</code>, <code>enum</code>), &amp; Clients.</p>
+        </div>
+        <div class="box route-ok">
+          <h4>Reverse Reference Graph</h4>
+          <p>Traverses parameter, return, paging-item, and LRO-result edges to trace nested model/enum changes up to every affected SDK method (<code>direct</code> / <code>via SDK type</code> / <code>mixed</code>).</p>
+        </div>
+      </div>
+
+      <pre>{
+  "id": "downstream-candidate-...",
+  "rule": "model-property-added-required",
+  "crossLanguageDefinitionId": "Contoso.Widget.WidgetCreateOptions",
+  "sourceChangeIds": ["source-..."],          // Exact .tsp file &amp; hunk provenance
+  "rootCauseIds": ["root-..."],               // Propagated to affected client methods via ReferenceGraph
+  "actual": "Required property 'sku' added to input model WidgetCreateOptions...",
+  "expected": "Contoso.Widget.WidgetCreateOptions preserves its existing language-neutral SDK contract."
+}</pre>
+    </section>
+
+    <div class="connector">
+      <div class="arrow-line"></div>
+      <div class="arrow-pill">Assemble bounded <code>model-input.json</code> (+ optional inference only for uncovered hunks) &rarr; Single Agent Pass</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- Assessment Stage 2 -->
+    <section class="stage">
+      <div class="stage-header">
+        <div class="stage-title">
+          <span class="step-num purple">2</span>
+          <span>Stage 2: Single Bounded Agent Judgment &amp; Deterministic Materialization</span>
+        </div>
+        <span class="badge ai">Bounded Judgment &middot; classification.md + materialize-assessment-results.ts</span>
+      </div>
+
+      <div class="grid-3">
+        <div class="box highlight-ai">
+          <h4>Approve or Reject Candidates Only</h4>
+          <p>Judges pre-extracted candidates: <code>approve</code> (with <code>high|medium|low</code> severity + caller impact) or <code>reject</code> (e.g., output-only required property, compatible wrapper).</p>
+        </div>
+        <div class="box">
+          <h4>Bounded Hunk Inference (Fallback)</h4>
+          <p>Runs <strong>only</strong> when a changed <code>.tsp</code> hunk has <code>unknown</code> deterministic coverage (e.g., language-scoped <code>@@clientName(..., "csharp")</code>).</p>
+        </div>
+        <div class="box route-ok">
+          <h4>Zero Hallucination Invariant</h4>
+          <p>Agent writes compact <code>agent-decisions.json</code>; it <strong>cannot invent</strong> symbols, operations, or root-cause links. Materializer joins canonical facts &amp; validates schemas.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="connector">
+      <div class="arrow-line"></div>
+      <div class="arrow-pill">Run guarded <code>finalize-assessment.ts</code> &rarr; Validate &amp; Render Outputs</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+    </div>
+
+    <!-- Assessment Stage 3 -->
+    <section class="stage">
+      <div class="stage-header">
+        <div class="stage-title">
+          <span class="step-num green">3</span>
+          <span>Stage 3: Guarded Finalization, Method-First Report &amp; Authoring Handoff</span>
+        </div>
+        <span class="badge det">Validated Artifacts &middot; assessment.json + assessment.html</span>
+      </div>
+
+      <div class="grid-3">
+        <div class="box route-ok">
+          <h4>Method-First Causal HTML Report</h4>
+          <p>Serves interactive cards per affected SDK method, linking <strong>Semantic Intent &harr; REST Impact &harr; Direct / Nested SDK Type Diffs</strong>.</p>
+        </div>
+        <div class="box">
+          <h4>Explicit Verdict vs. Coverage</h4>
+          <p>Separates compatibility verdict (<code>pass | fail | unknown</code>) from evidence coverage (<code>complete | partial | blocked</code>) so missing evidence never becomes a false pass.</p>
+        </div>
+        <div class="box highlight-ai">
+          <h4>Core .tsp Remediation Handoff</h4>
+          <p>Read-only in v1; pairs with <code>azure-typespec-author</code> / <code>azure-typespec-sdk-naming</code> to fix root <code>.tsp</code> contracts (<code>@added</code>, <code>@removed</code>, <code>@renamedFrom</code>, models).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PART 3: EMPIRICAL BREAKDOWN BY LANGUAGE -->
+    <div id="part-empirical" class="section-divider">
+      <h2>Part 3: Empirical Breakdown Across Go, JavaScript &amp; Python (24 Real Spec PRs)</h2>
+      <p>Complete dataset from all 24 <code>azure-rest-api-specs</code> PRs with CI <code>SDK Breaking Change Analysis</code> (44 language reports, <strong>183</strong> classified items) and <code>Mitigation</code> runs (41 reports, <strong>163</strong> evaluated items)</p>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-val" style="color:var(--blue);">183</div>
+        <div class="kpi-label"><strong>Total Breaking Items</strong><br/>JS: 86 (47%) &middot; Python: 59 (32%) &middot; Go: 38 (21%)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val" style="color:var(--purple);">31.7% <span style="font-size:14px;font-weight:600;color:var(--muted);">(58/183)</span></div>
+        <div class="kpi-label"><strong>Explicit <code>conversion-*</code> Debt</strong><br/>Yet <strong>0 / 24 PRs</strong> were actual Swagger&rarr;TSP conversions (all unshipped GA debt)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val" style="color:var(--amber);">58.3% <span style="font-size:14px;font-weight:600;color:var(--muted);">(14/24 PRs)</span></div>
+        <div class="kpi-label"><strong>Hit <code>unknown</code> Root Cause</strong><br/>30/183 items (16.4%) overall; highest in Go at <strong>23.7%</strong></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val" style="color:var(--green);">27.6% <span style="font-size:14px;font-weight:600;color:var(--muted);">(45/163)</span></div>
+        <div class="kpi-label"><strong>Mitigated via Code Patch</strong><br/>38.0% (62) Accept No-Op &middot; <strong>34.4% (56) Failed ❌</strong></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Chart A: Category Breakdown by Language -->
+      <section class="stage">
+        <div class="stage-header">
+          <div class="stage-title">A. Root-Cause Category by Language (183 Items)</div>
+          <span class="badge ai">Analysis Stage</span>
+        </div>
+
+        <div class="legend">
+          <span class="legend-item"><i class="swatch c-spec"></i>spec change (53)</span>
+          <span class="legend-item"><i class="swatch c-emit"></i>emitter change (42)</span>
+          <span class="legend-item"><i class="swatch c-cdes"></i>conv-by design (35)</span>
+          <span class="legend-item"><i class="swatch c-cres"></i>conv-need resolve (23)</span>
+          <span class="legend-item"><i class="swatch c-unk"></i>unknown (30)</span>
+        </div>
+
+        <!-- JS -->
+        <div class="bar-row">
+          <div class="bar-meta">
+            <strong>JavaScript</strong>
+            <span><strong>86 items</strong> across 14 PR reports</span>
+          </div>
+          <div class="stacked-bar">
+            <div class="seg c-spec" style="width:30.2%;" title="spec change: 26 (30.2%)">26 (30%)</div>
+            <div class="seg c-emit" style="width:38.4%;" title="emitter change: 33 (38.4%)">33 (38%)</div>
+            <div class="seg c-cdes" style="width:9.3%;" title="conversion-by design: 8 (9.3%)">8</div>
+            <div class="seg c-cres" style="width:9.3%;" title="conversion-need resolve: 8 (9.3%)">8</div>
+            <div class="seg c-unk" style="width:12.8%;" title="unknown: 11 (12.8%)">11 (13%)</div>
+          </div>
+          <div class="bar-sub">
+            <span>Dominated by <code>emitter change</code> (38.4%, e.g., OptionalParams / LRO / wrapper changes) &amp; <code>spec change</code> (30.2%).</span>
+          </div>
+        </div>
+
+        <!-- Python -->
+        <div class="bar-row">
+          <div class="bar-meta">
+            <strong>Python</strong>
+            <span><strong>59 items</strong> across 21 PR reports</span>
+          </div>
+          <div class="stacked-bar">
+            <div class="seg c-spec" style="width:22.0%;" title="spec change: 13 (22.0%)">13 (22%)</div>
+            <div class="seg c-emit" style="width:15.3%;" title="emitter change: 9 (15.3%)">9 (15%)</div>
+            <div class="seg c-cdes" style="width:30.5%;" title="conversion-by design: 18 (30.5%)">18 (31%)</div>
+            <div class="seg c-cres" style="width:15.3%;" title="conversion-need resolve: 9 (15.3%)">9 (15%)</div>
+            <div class="seg c-unk" style="width:16.9%;" title="unknown: 10 (16.9%)">10 (17%)</div>
+          </div>
+          <div class="bar-sub">
+            <span>Highest legacy migration share: <code>conversion-*</code> = <strong>45.8%</strong> (27/59); <code>unknown</code> = 16.9%.</span>
+          </div>
+        </div>
+
+        <!-- Go -->
+        <div class="bar-row">
+          <div class="bar-meta">
+            <strong>Go</strong>
+            <span><strong>38 items</strong> across 9 PR reports</span>
+          </div>
+          <div class="stacked-bar">
+            <div class="seg c-spec" style="width:36.8%;" title="spec change: 14 (36.8%)">14 (37%)</div>
+            <div class="seg c-cdes" style="width:23.7%;" title="conversion-by design: 9 (23.7%)">9 (24%)</div>
+            <div class="seg c-cres" style="width:15.8%;" title="conversion-need resolve: 6 (15.8%)">6 (16%)</div>
+            <div class="seg c-unk" style="width:23.7%;" title="unknown: 9 (23.7%)">9 (24%)</div>
+          </div>
+          <div class="bar-sub">
+            <span>0% <code>emitter change</code> (Go catalog uses <code>conversion-*</code> labels); highest <code>unknown</code> rate at <strong>23.7%</strong>.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chart B: Mitigation Outcome by Language -->
+      <section class="stage">
+        <div class="stage-header">
+          <div class="stage-title">B. Mitigation Outcome by Language (163 Items)</div>
+          <span class="badge ok">Mitigation Stage</span>
+        </div>
+
+        <div class="legend">
+          <span class="legend-item"><i class="swatch m-patch"></i>✔️ Code Patch (<code>client.tsp</code> / <code>tspconfig</code>) (45)</span>
+          <span class="legend-item"><i class="swatch m-accept"></i>✔️ Accept / No-Op (62)</span>
+          <span class="legend-item"><i class="swatch m-fail"></i>❌ Failed / Unresolvable (56)</span>
+        </div>
+
+        <!-- JS Mitigation -->
+        <div class="bar-row">
+          <div class="bar-meta">
+            <strong>JavaScript</strong>
+            <span><strong>82 mitigated items</strong> (13 PR reports)</span>
+          </div>
+          <div class="stacked-bar">
+            <div class="seg m-patch" style="width:25.6%;">21 (25.6%)</div>
+            <div class="seg m-accept" style="width:35.4%;">29 (35.4%)</div>
+            <div class="seg m-fail" style="width:39.0%;">32 (39.0% ❌)</div>
+          </div>
+          <div class="bar-sub">
+            <span>Only 1 in 4 items yields a code patch; <strong>39.0%</strong> fail mitigation (mostly <code>spec change</code> &amp; unmapped emitter diffs).</span>
+          </div>
+        </div>
+
+        <!-- Python Mitigation -->
+        <div class="bar-row">
+          <div class="bar-meta">
+            <strong>Python</strong>
+            <span><strong>58 mitigated items</strong> (20 PR reports)</span>
+          </div>
+          <div class="stacked-bar">
+            <div class="seg m-patch" style="width:25.9%;">15 (25.9%)</div>
+            <div class="seg m-accept" style="width:41.4%;">24 (41.4%)</div>
+            <div class="seg m-fail" style="width:32.8%;">19 (32.8% ❌)</div>
+          </div>
+          <div class="bar-sub">
+            <span><strong>41.4%</strong> are expected no-op accepts (pageable wrappers, common-types); <strong>25.9%</strong> patched via <code>@@clientName</code> / <code>@@alternateType</code>.</span>
+          </div>
+        </div>
+
+        <!-- Go Mitigation -->
+        <div class="bar-row">
+          <div class="bar-meta">
+            <strong>Go</strong>
+            <span><strong>23 mitigated items</strong> (8 PR reports; 15 items on #47308 pending)</span>
+          </div>
+          <div class="stacked-bar">
+            <div class="seg m-patch" style="width:39.1%;">9 (39.1%)</div>
+            <div class="seg m-accept" style="width:39.1%;">9 (39.1%)</div>
+            <div class="seg m-fail" style="width:21.7%;">5 (21.7% ❌)</div>
+          </div>
+          <div class="bar-sub">
+            <span>Highest code-patch share (<strong>39.1%</strong>, mostly struct/param <code>@@clientName</code> &amp; <code>@@alternateType</code>).</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Chart C: Mitigation Effectiveness by Category -->
+    <section class="stage" style="margin-top:14px;">
+      <div class="stage-header">
+        <div class="stage-title">C. Which Categories Can Actually Be Mitigated? (Category &times; Mitigation Outcome Matrix, N = 163)</div>
+        <span class="badge det">Why Core Spec Breaks Need Assessment + Authoring</span>
+      </div>
+
+      <div class="grid-2" style="align-items:center;">
+        <div>
+          <div class="bar-row">
+            <div class="bar-meta"><strong><code>conversion-need resolve</code></strong> <span>17 items</span></div>
+            <div class="stacked-bar" style="height:22px;">
+              <div class="seg m-patch" style="width:94.1%;">16 (94.1% Patched)</div>
+              <div class="seg m-fail" style="width:5.9%;">1</div>
+            </div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><strong><code>conversion-by design</code></strong> <span>34 items</span></div>
+            <div class="stacked-bar" style="height:22px;">
+              <div class="seg m-patch" style="width:2.9%;"></div>
+              <div class="seg m-accept" style="width:94.1%;">32 (94.1% Accept No-Op)</div>
+              <div class="seg m-fail" style="width:2.9%;"></div>
+            </div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><strong><code>emitter change</code></strong> <span>42 items</span></div>
+            <div class="stacked-bar" style="height:22px;">
+              <div class="seg m-patch" style="width:16.7%;">7 (17%)</div>
+              <div class="seg m-accept" style="width:59.5%;">25 (59.5% Accept)</div>
+              <div class="seg m-fail" style="width:23.8%;">10 (24% ❌)</div>
+            </div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><strong><code>spec change</code></strong> <span>52 items</span></div>
+            <div class="stacked-bar" style="height:22px;">
+              <div class="seg m-patch" style="width:32.7%;">17 (33%)</div>
+              <div class="seg m-accept" style="width:9.6%;">5</div>
+              <div class="seg m-fail" style="width:57.7%;">30 (57.7% ❌ Failed)</div>
+            </div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><strong><code>unknown</code></strong> <span>18 items</span></div>
+            <div class="stacked-bar" style="height:22px;">
+              <div class="seg m-patch" style="width:22.2%;">4 (22%)</div>
+              <div class="seg m-fail" style="width:77.8%;">14 (77.8% ❌ Failed)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="box highlight-warn" style="padding:15px 18px;">
+          <h4 style="font-size:14px;margin-bottom:8px;">Key Takeaways from the Data</h4>
+          <p style="color:var(--text);font-size:12.6px;line-height:1.6;">
+            1. <strong>Where <code>SdkBreakingChangeDetectTool</code> excels:</strong> Migration categories &mdash; <code>conversion-need resolve</code> achieves a <strong>94.1%</strong> auto-patch rate in <code>client.tsp</code>, and <code>conversion-by design</code> achieves <strong>94.1%</strong> clean identification as expected accepts.<br/><br/>
+            2. <strong>Where client-layer mitigation hits a wall:</strong> On <code>unknown</code> (<strong>77.8% fail ❌</strong>) and <code>spec change</code> (<strong>75% had no recipe in Analysis; 57.7% fail ❌ in Mitigation</strong>) &mdash; because <code>client.tsp</code> cannot revert a changed PATCH model, LRO transition, removed enum value, or missing <code>@added</code>/<code>@removed</code> decorator.<br/><br/>
+            3. <strong>Zero actual conversion PRs in the sample (0/24):</strong> All 58 <code>conversion-*</code> items occurred on already-converted TypeSpec services whose SDKs had not shipped a TypeSpec GA yet.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PART 4: JAVA VS .NET CATALOG RESOLUTION BREAKDOWN -->
+    <div id="part-catalog-split" class="section-divider">
+      <h2>Part 4: Java vs. .NET Pattern-Catalog Resolution Breakdown</h2>
+      <p>Rule-by-rule audit of <a class="doc-link" href="https://github.com/Azure/azure-sdk-for-java/blob/main/docs/breaking-changes-mitigation.md" target="_blank" rel="noopener noreferrer">Java's <code>breaking-changes-mitigation.md</code> (11 patterns)</a> vs. <a class="doc-link" href="https://github.com/Azure/azure-sdk-for-net/blob/main/doc/dev/SDKBreakingChanges.md" target="_blank" rel="noopener noreferrer">.NET's <code>SDKBreakingChanges.md</code> (10 diagnostic groups)</a> by fix mechanism</p>
+    </div>
+
+    <section class="stage">
+      <div class="stage-header">
+        <div class="stage-title">Resolution Mechanism Share Across Documented Patterns</div>
+        <span class="badge det">client.tsp / tspconfig.yaml vs. Customization Code vs. CodeGen vs. Accept / Manual</span>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item"><i class="swatch r-tsp"></i><code>client.tsp</code> decorators</span>
+        <span class="legend-item"><i class="swatch r-cfg"></i><code>tspconfig.yaml</code> emitter options</span>
+        <span class="legend-item"><i class="swatch r-hybrid"></i><code>client.tsp</code> + Customization Code (<code>Custom/*.cs</code>)</span>
+        <span class="legend-item"><i class="swatch r-gen"></i>CodeGen (<code>generator</code> synthesis)</span>
+        <span class="legend-item"><i class="swatch r-accept"></i>Auto-Accept (No Fix)</span>
+        <span class="legend-item"><i class="swatch r-manual"></i>Strict Manual Review</span>
+      </div>
+
+      <!-- Java Bar -->
+      <div class="bar-row">
+        <div class="bar-meta">
+          <strong>Java (<code>docs/breaking-changes-mitigation.md</code>)</strong>
+          <span><strong>11 documented patterns</strong> &middot; Spec Inputs = <strong>63.6%</strong> (7/11) &middot; CodeGen = <strong>0%</strong> &middot; Custom Code = <strong>0%</strong></span>
+        </div>
+        <div class="stacked-bar" style="height:32px;">
+          <div class="seg r-tsp" style="width:36.4%;" title="client.tsp: 4/11 (36.4%)">client.tsp: 4 (36.4%)</div>
+          <div class="seg r-cfg" style="width:27.3%;" title="tspconfig.yaml: 3/11 (27.3%)">tspconfig: 3 (27.3%)</div>
+          <div class="seg r-accept" style="width:36.3%;" title="Accept break: 4/11 (36.4%)">Accept: 4 (36.4%)</div>
+        </div>
+        <div class="bar-sub">
+          <span><strong>100% Spec-Repo or Accept:</strong> Java routes every fixable pattern to <code>client.tsp</code> (36.4%) or <code>tspconfig.yaml</code> (27.3%), and auto-accepts the remaining 36.4% migration diffs. Zero rules use SDK <code>customization/</code> code or generator synthesis.</span>
+        </div>
+      </div>
+
+      <!-- .NET Bar -->
+      <div class="bar-row" style="margin-top:18px;">
+        <div class="bar-meta">
+          <strong>.NET (<code>doc/dev/SDKBreakingChanges.md</code>)</strong>
+          <span><strong>10 <code>CP00xx</code> pattern groups</strong> &middot; Pure Spec = <strong>30%</strong> &middot; Hybrid Spec/CustomCode = <strong>20%</strong> &middot; CodeGen = <strong>20%</strong> &middot; Manual = <strong>30%</strong></span>
+        </div>
+        <div class="stacked-bar" style="height:32px;">
+          <div class="seg r-tsp" style="width:20.0%;" title="Pure client.tsp: 2/10 (20%)">client.tsp: 2 (20%)</div>
+          <div class="seg r-cfg" style="width:10.0%;" title="tspconfig.yaml: 1/10 (10%)">cfg: 1 (10%)</div>
+          <div class="seg r-hybrid" style="width:20.0%;" title="client.tsp OR Custom/*.cs: 2/10 (20%)">client.tsp / Custom.cs: 2 (20%)</div>
+          <div class="seg r-gen" style="width:20.0%;" title="CodeGen (generator): 2/10 (20%)">CodeGen: 2 (20%)</div>
+          <div class="seg r-manual" style="width:30.0%;" title="Strict Manual: 3/10 (30%)">Manual: 3 (30%)</div>
+        </div>
+        <div class="bar-sub">
+          <span><strong>Multi-Layer Defense (0% Auto-Accept):</strong> 30% pure spec config (<code>client.tsp</code>/<code>tspconfig</code>), 20% hybrid (<code>client.tsp</code> or <code>Custom/*.cs</code> partial classes / <code>[CodeGenType]</code>), 20% deterministic <strong>CodeGen</strong> overload synthesis, and 30% strict <code>manual</code> (never silently accepted).</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid-2" style="margin-top:14px;">
+      <!-- Java 11 Rules Table -->
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th colspan="2">Java: All 11 Documented Patterns (<code>breaking-changes-mitigation.md</code>)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1. Adding optional parameter to method</td><td><span class="badge ok">tspconfig.yaml</span> <code>advanced-versioning: true</code></td></tr>
+          <tr><td>2. Similar old and new public types</td><td><span class="badge det">client.tsp</span> <code>@@clientName(..., "java")</code></td></tr>
+          <tr><td>3. Property or accessor renaming</td><td><span class="badge det">client.tsp</span> <code>@@clientName(..., "java")</code></td></tr>
+          <tr><td>4. Manager naming changes</td><td><span class="badge ok">tspconfig.yaml</span> <code>service-name: ...</code></td></tr>
+          <tr><td>5. <code>serviceClient()</code> return type changes</td><td><span class="badge det">client.tsp</span> <code>@@clientName(..., "java")</code></td></tr>
+          <tr><td>6. <code>Object</code> &rarr; <code>Map</code> (<code>Record&lt;unknown&gt;</code>)</td><td><span class="badge det">client.tsp</span> <code>@@alternateType(..., unknown, "java")</code></td></tr>
+          <tr><td>7. <code>Object</code> &rarr; <code>BinaryData</code> (<code>unknown</code>)</td><td><span class="badge ok">tspconfig.yaml</span> <code>use-object-for-unknown: true</code></td></tr>
+          <tr><td>8. Pageable wrapper models removed (<code>*ListResult</code>)</td><td><span class="badge warn">Accept</span> Emitter migration by design</td></tr>
+          <tr><td>9. Constructors changed to <code>private</code> access</td><td><span class="badge warn">Accept</span> Emitter migration by design</td></tr>
+          <tr><td>10. <code>validate()</code> helper removed</td><td><span class="badge warn">Accept</span> Emitter migration by design</td></tr>
+          <tr><td>11. <code>java.util.UUID</code> &rarr; <code>String</code></td><td><span class="badge warn">Accept</span> Preferred Java surface</td></tr>
+        </tbody>
+      </table>
+
+      <!-- .NET 10 Rules Table -->
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th colspan="2">.NET: All 10 Diagnostic Groups (<code>SDKBreakingChanges.md</code>)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1. Changed parameter names (<code>CP0017</code>)</td><td><span class="badge det">client.tsp</span> <code>@@clientName(..., "csharp")</code></td></tr>
+          <tr><td>2. Enum types &amp; values (<code>CP0010/11</code>)</td><td><span class="badge det">client.tsp</span> Name-only <code>@@clientName</code> (else <code>manual</code>)</td></tr>
+          <tr><td>3. Public attributes / <code>WirePath</code> (<code>CP0014-16</code>)</td><td><span class="badge ok">tspconfig.yaml</span> <code>enable-wire-path-attribute: true</code></td></tr>
+          <tr><td>4. Removed or renamed types (<code>CP0001/19</code>)</td><td><span class="badge ai">client.tsp + Custom.cs</span> <code>@@clientName</code> or <code>[CodeGenType]</code></td></tr>
+          <tr><td>5. Removed members &amp; signatures (<code>CP0002</code>)</td><td><span class="badge ai">client.tsp + Custom.cs</span> Naming or custom forwarding members</td></tr>
+          <tr><td>6. Mgmt conditional-header overloads (<code>CP0002</code>)</td><td><span class="badge warn">CodeGen</span> <code>BackCompatHelper</code> synthesis</td></tr>
+          <tr><td>7. Mgmt model-factory overloads (<code>CP0002</code>)</td><td><span class="badge warn">CodeGen</span> <code>ModelFactoryBackwardCompatHelper</code></td></tr>
+          <tr><td>8. Inheritance &amp; resource hierarchy (<code>CP0007-13</code>)</td><td><span class="badge err">Manual</span> Fix <code>.tsp</code> shape first; Custom/legacy gated</td></tr>
+          <tr><td>9. Interface, abstract &amp; generics (<code>CP0005/06/18-21</code>)</td><td><span class="badge err">Manual</span> Owner API review required</td></tr>
+          <tr><td>10. Assembly identity &amp; unknown (<code>CP0003/04</code>)</td><td><span class="badge err">Manual</span> Fix inputs/packaging; no guessed patch</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PART 5: VALUE PITCH -->
+    <div id="part-pitch" class="section-divider">
+      <h2>Part 5: Value Pitch &mdash; Positioning <code>azure-typespec-assessment</code> Downstream Analysis</h2>
+      <p>Complementary upstream intelligence, grounded in empirical evidence across all 24 Spec PRs (183 classified breaking items)</p>
+    </div>
+
+    <section class="stage" style="background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%); border-color: #80ccff; margin-bottom: 14px;">
+      <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--blue);margin-bottom:4px;">One-Line Pitch</div>
+      <div style="font-size:15.5px;font-weight:700;color:var(--text);line-height:1.45;">
+        Downstream SDK detectors guard shipped-GA release parity (achieving <strong>94.1%</strong> accuracy on legacy <code>conversion-*</code> patterns), while <code>azure-typespec-assessment</code> closes the three upstream structural gaps that package-only tools cannot see or fix.
+      </div>
+    </section>
+
+    <div class="grid-3">
+      <!-- Pillar 1 -->
+      <section class="stage" style="border-top: 4px solid var(--purple); display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <span class="badge ai">Pillar 1 &middot; Causality &amp; Root Repair</span>
+          </div>
+          <h3 style="margin:0 0 8px;font-size:15px;">1. Source-Causal Attribution &amp; Root <code>.tsp</code> Loop</h3>
+          <div class="box route-fail" style="margin-bottom:10px;">
+            <h4 style="color:var(--red);display:block;">Same Root Pain: Blind to &amp; Locked Out of Core <code style="white-space:nowrap;">.tsp</code></h4>
+            <p style="color:var(--text);">
+              &bull; <strong>58.3% (14/24)</strong> of Spec PRs hit <code>unknown</code> (no <code>.tsp</code> Git diff; <strong>77.8%</strong> fail mitigation).<br/>
+              &bull; <strong>57.7%</strong> of <code>spec change</code> items fail client mitigation (<code>75%</code> lack recipes in Analysis), because <code>client.tsp</code> cannot fix altered PATCH/LRO contracts or missing <code>@added</code>/<code>@removed</code> decorators.
+            </p>
+          </div>
+          <div class="box route-ok">
+            <h4 style="color:var(--green);">Assessment Value</h4>
+            <p style="color:var(--text);">
+              Dual-revision TCGC graph + <code>crossLanguageDefinitionId</code> + <code>ReferenceGraph</code> deterministically traces <code>.tsp hunk &rarr; nested model &rarr; SDK method</code>, and hands off directly to <code>azure-typespec-author</code> to fix core contracts &amp; versioning decorators before a PR is opened.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pillar 2 -->
+      <section class="stage" style="border-top: 4px solid var(--blue); display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <span class="badge det">Pillar 2 &middot; Clean Signal</span>
+          </div>
+          <h3 style="margin:0 0 8px;font-size:15px;">2. Diff-Scoped Responsibility (Zero GA Backlog Noise)</h3>
+          <div class="box highlight-warn" style="margin-bottom:10px;">
+            <h4 style="color:var(--amber);">Downstream Pain: Unshipped GA Drift</h4>
+            <p style="color:var(--text);">
+              &bull; <strong>0 / 24 PRs</strong> were actual Swagger&rarr;TSP conversions, yet <strong>31.7% (58/183)</strong> of items were legacy <code>conversion-*</code> debt.<br/>
+              &bull; Unrelated 2-line C# overrides (#48430, #48122) fail Go, Python, and JS checks due to unshipped <code>main</code> changes.
+            </p>
+          </div>
+          <div class="box route-ok">
+            <h4 style="color:var(--green);">Assessment Value</h4>
+            <p style="color:var(--text);">
+              Compares <code>merge-base &harr; HEAD</code> + working tree in isolated sparse worktrees, giving authors and API reviewers a <strong>0%-noise answer</strong> to: <em>"Did <strong>this specific edit</strong> introduce an SDK or REST breaking change?"</em>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pillar 3 -->
+      <section class="stage" style="border-top: 4px solid var(--green); display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <span class="badge ok">Pillar 3 &middot; Shift-Left &amp; Coverage</span>
+          </div>
+          <h3 style="margin:0 0 8px;font-size:15px;">3. Zero-Setup Pre-PR Speed &amp; Cross-Plane Coverage</h3>
+          <div class="box" style="margin-bottom:10px;">
+            <h4>Downstream Pain: Heavy &amp; Fragmented</h4>
+            <p style="color:var(--text);">
+              &bull; Requires 5 SDK repo clones + 5 language toolchains (<strong>5&ndash;7 min</strong> per language in CI &rarr; <strong>0%</strong> local pre-PR adoption).<br/>
+              &bull; Spec PR labels are still off for <strong>.NET &amp; Java</strong>; Python/Java guides cover ARM only.
+            </p>
+          </div>
+          <div class="box route-ok">
+            <h4 style="color:var(--green);">Assessment Value</h4>
+            <p style="color:var(--text);">
+              Runs locally in pure Node.js in <strong>tens of seconds</strong> with zero external clones, providing one unified compatibility &amp; causal report across <strong>all shared language surfaces</strong> (including .NET/Java) and <strong>both ARM &amp; Data-Plane</strong>.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- PART 6: REFERENCES -->
+    <div id="part-references" class="section-divider">
+      <h2>Part 6: Reference Documents (<code>sdkBreakingChangePatternFile</code> &amp; Specs)</h2>
+      <p>Direct links to the Java and .NET breaking-change mitigation Markdown catalogs and core implementation files</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="stage" style="border-left: 4px solid var(--purple);">
+        <div class="stage-title" style="margin-bottom:6px;">Java SDK Breaking Change Pattern Catalog</div>
+        <p style="margin:0 0 8px;font-size:12.8px;">
+          <a class="doc-link" href="https://github.com/Azure/azure-sdk-for-java/blob/main/docs/breaking-changes-mitigation.md" target="_blank" rel="noopener noreferrer">
+            Azure/azure-sdk-for-java &rarr; <code>docs/breaking-changes-mitigation.md</code>
+          </a>
+        </p>
+        <p style="margin:0;font-size:12.2px;color:var(--muted);">
+          11 changelog-symptom patterns (optional parameter <code>advanced-versioning: true</code>, <code>@@clientName</code>, <code>@@alternateType</code>, <code>use-object-for-unknown</code>, and migration accepts) paired with <a class="doc-link" href="https://github.com/Azure/azure-sdk-for-java/blob/main/eng/scripts/Automation-Sdk-GetSDKChanges.ps1" target="_blank" rel="noopener noreferrer"><code>Automation-Sdk-GetSDKChanges.ps1</code></a>.
+        </p>
+      </div>
+
+      <div class="stage" style="border-left: 4px solid var(--blue);">
+        <div class="stage-title" style="margin-bottom:6px;">.NET SDK Breaking Change Pattern Catalog</div>
+        <p style="margin:0 0 8px;font-size:12.8px;">
+          <a class="doc-link" href="https://github.com/Azure/azure-sdk-for-net/blob/main/doc/dev/SDKBreakingChanges.md" target="_blank" rel="noopener noreferrer">
+            Azure/azure-sdk-for-net &rarr; <code>doc/dev/SDKBreakingChanges.md</code>
+          </a>
+        </p>
+        <p style="margin:0;font-size:12.2px;color:var(--muted);">
+          Structured <code>ApiCompat</code> diagnostic catalog (<code>CP0001</code>&ndash;<code>CP0021</code>) enforcing <code>generator</code> / <code>client customization</code> / <code>manual</code> routes, paired with <a class="doc-link" href="https://github.com/Azure/azure-sdk-for-net/blob/main/eng/scripts/compatibility/Get-SdkChanges.ps1" target="_blank" rel="noopener noreferrer"><code>Get-SdkChanges.ps1</code></a> and <a class="doc-link" href="https://github.com/Azure/azure-sdk-for-net/blob/main/.github/skills/mitigate-breaking-changes/SKILL.md" target="_blank" rel="noopener noreferrer"><code>mitigate-breaking-changes/SKILL.md</code></a>.
+        </p>
+      </div>
+    </div>
+
+    <!-- PART 7: HEAD-TO-HEAD PROS & CONS + 80/20 SUMMARY (FINAL SYNTHESIS) -->
+    <div id="part-comparison" class="section-divider">
+      <h2>Part 7: Pros &amp; Cons &amp; Complementary 80 / 20 Positioning</h2>
+      <p>Distilled from architecture design and all 24 Spec PRs (183 analyzed / 163 mitigated items)</p>
+    </div>
+
+    <table class="cmp">
+      <thead>
+        <tr>
+          <th style="width:17%;">Dimension</th>
+          <th style="width:41.5%;"><code>SdkBreakingChangeDetectTool</code> (Package GA Gate)</th>
+          <th style="width:41.5%;"><code>azure-typespec-assessment</code> (Spec TCGC Graph)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Baseline</strong></td>
+          <td>
+            <span class="pro">Pro:</span> Shipped <strong>GA package</strong> baseline; catches initial Swagger&rarr;TSP gaps.<br/>
+            <span class="con">Con:</span> Unshipped <code>main</code> noise (<strong>0/24</strong> conversion PRs, yet <strong>31.7%</strong> <code>conversion-*</code> debt).
+          </td>
+          <td>
+            <span class="pro">Pro:</span> <code>merge-base &harr; HEAD</code> &mdash; <strong>100% isolated</strong> to the author's diff.<br/>
+            <span class="con">Con:</span> TSP-to-TSP only; cannot diff against legacy Swagger GA packages.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Detection Surface</strong></td>
+          <td>
+            <span class="pro">Pro:</span> Exact built SDK surface (<code>ApiCompat</code>, <code>Revapi</code>); catches emitter, <code>"csharp"</code>/<code>"!java"</code> &amp; <code>Custom</code> code.<br/>
+            <span class="con">Con:</span> Fragmented across 5 repos (PR CI <strong>off for .NET/Java</strong>; Py/Java ARM-only text rules).
+          </td>
+          <td>
+            <span class="pro">Pro:</span> Unified TCGC + AutoRest schema across <strong>all languages + ARM &amp; Data-Plane</strong>.<br/>
+            <span class="con">Con:</span> Unscoped TCGC misses language-scoped overrides (#48457), emitter flags, &amp; custom code.
+          </td>
+        </tr>
+        <tr>
+          <td><strong><code>.tsp</code> Attribution</strong></td>
+          <td>
+            <span class="pro">Pro:</span> Strict <code>originBreaks[]</code> conservation; merges matched patterns.<br/>
+            <span class="con">Con:</span> Flattened Markdown + no <code>.tsp</code> diff &rarr; <strong>58.3% of PRs hit <code>unknown</code></strong> (Go <strong>23.7%</strong>).
+          </td>
+          <td>
+            <span class="pro">Pro:</span> <strong>100% deterministic</strong> (<code>crossLanguageDefinitionId</code> + <code>ReferenceGraph</code> to SDK methods).<br/>
+            <span class="con">Con:</span> Cannot detect pure external emitter upgrades when <code>.tsp</code> is unchanged.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Mitigation</strong></td>
+          <td>
+            <span class="pro">Pro:</span> <strong>94.1%</strong> effective on <code>conversion-*</code>; auto-emits <code>client.tsp</code>/<code>tspconfig</code> diffs (<strong>27.6%</strong>).<br/>
+            <span class="con">Con:</span> Client-shell only &mdash; <strong>57.7% of <code>spec change</code></strong> &amp; <strong>77.8% of <code>unknown</code> fail (❌)</strong>.
+          </td>
+          <td>
+            <span class="pro">Pro:</span> Exact hunk/declaration IDs enable root <code>.tsp</code> repair via <code>azure-typespec-author</code>.<br/>
+            <span class="con">Con:</span> Read-only in v1; no auto-patch for <code>client.tsp</code>, <code>Custom/*.cs</code>, or suppressions.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Speed &amp; Setup</strong></td>
+          <td>
+            <span class="pro">Pro:</span> Turnkey CI gate with PR diff &amp; suppression comments.<br/>
+            <span class="con">Con:</span> <strong>5&ndash;7 min/lang</strong> + 5 SDK clones &amp; toolchains (unusable pre-PR locally).
+          </td>
+          <td>
+            <span class="pro">Pro:</span> <strong>Tens of seconds</strong> locally in pure Node.js; zero external clones.<br/>
+            <span class="con">Con:</span> Pre-PR advisor only; does not replace final CI release gates.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="grid-2" style="margin-top:14px;">
+      <div class="stage" style="border-left: 4px solid var(--blue);">
+        <div class="stage-title" style="margin-bottom:6px;">Upstream ~80% &mdash; <code>azure-typespec-assessment</code> (Pre-PR)</div>
+        <p style="margin:0;font-size:12.8px;color:var(--text);"><strong>Answers:</strong> <em>"What did <strong>my <code>.tsp</code> diff</strong> break across REST &amp; SDKs, and how do I fix the root spec?"</em> &mdash; Solves the <strong>58.3% <code>unknown</code></strong> &amp; <strong>57.7% unmitigable <code>spec change</code></strong> gaps locally via <code>azure-typespec-author</code>.</p>
+      </div>
+      <div class="stage" style="border-left: 4px solid var(--green);">
+        <div class="stage-title" style="margin-bottom:6px;">Downstream ~20% &mdash; <code>SdkBreakingChangeDetectTool</code> (PR / Release)</div>
+        <p style="margin:0;font-size:12.8px;color:var(--text);"><strong>Answers:</strong> <em>"Did the <strong>built package</strong> break vs. <strong>shipped GA</strong>, and how do I patch the SDK shell?"</em> &mdash; Owns migration parity (<strong>94.1%</strong>), emitter/overload rules, <code>client.tsp</code>/<code>Custom</code> fixes, &amp; suppressions.</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
