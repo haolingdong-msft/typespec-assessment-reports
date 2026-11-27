@@ -553,11 +553,11 @@
       </div>
 
       <div class="cat-pills">
-        <div class="cat-pill"><strong>spec change</strong> <span>(28.2% &middot; API/model contract change)</span></div>
-        <div class="cat-pill"><strong>emitter change</strong> <span>(23.2% &middot; codegen rule difference)</span></div>
-        <div class="cat-pill"><strong>conversion-by design</strong> <span>(19.3% &middot; expected migration diff &rarr; Accept)</span></div>
-        <div class="cat-pill" style="border-color:#eac54f;background:#fffdf2;"><strong>unknown</strong> <span>(16.6% of items / 58.3% of PRs &middot; unverified root cause)</span></div>
-        <div class="cat-pill"><strong>conversion-need resolve</strong> <span>(12.7% &middot; migration gap needing client.tsp)</span></div>
+        <div class="cat-pill"><strong>spec change</strong> <span>(29.0% &middot; API/model contract change)</span></div>
+        <div class="cat-pill"><strong>emitter change</strong> <span>(23.0% &middot; codegen rule difference)</span></div>
+        <div class="cat-pill"><strong>conversion-by design</strong> <span>(19.1% &middot; expected migration diff &rarr; Accept)</span></div>
+        <div class="cat-pill" style="border-color:#eac54f;background:#fffdf2;"><strong>unknown</strong> <span>(16.4% of items / 58.3% of PRs &middot; unverified root cause)</span></div>
+        <div class="cat-pill"><strong>conversion-need resolve</strong> <span>(12.6% &middot; migration gap needing client.tsp)</span></div>
       </div>
 
       <pre>{
@@ -589,11 +589,11 @@
 
       <div class="grid-4">
         <div class="box route-ok">
-          <h4>1. SUCCESS <span class="badge ok">38.9%</span></h4>
+          <h4>1. SUCCESS <span class="badge ok">38.0%</span></h4>
           <p><strong>Trigger:</strong> Recipe says <em>"Accept this breaking change"</em> (e.g., removed <code>*ListResult</code>).<br/><strong>Action:</strong> ✔️ No code edits; suppress via <code>sdk-suppressions.yaml</code> or <code>-Approved</code> label.</p>
         </div>
         <div class="box route-ok">
-          <h4>2. TSP_APPLICABLE <span class="badge ok">26.5%</span></h4>
+          <h4>2. TSP_APPLICABLE <span class="badge ok">27.6%</span></h4>
           <p><strong>Trigger:</strong> Fixable via client decorators or emitter options.<br/><strong>Action:</strong> ✔️ Edits <code>client.tsp</code> / <code>tspconfig.yaml</code>, validates with <code>tsp compile</code>, and posts <code>git diff</code> on PR.</p>
         </div>
         <div class="box">
@@ -601,8 +601,8 @@
           <p><strong>Trigger:</strong> Requires handwritten SDK custom/partial class changes.<br/><strong>Action:</strong> Patched &amp; rebuilt locally when <code>editScope=All</code>; <strong>skipped in Spec PR CI</strong> (<code>editScope=SpecInputs</code>).</p>
         </div>
         <div class="box route-fail">
-          <h4>4. MANUAL <span class="badge err">34.6% ❌</span></h4>
-          <p><strong>Trigger:</strong> Core <code>.tsp</code> contract changes (76.5% of <code>spec change</code>) or <code>unknown</code>.<br/><strong>Action:</strong> ❌ Unresolvable in client layer; emits <code>sdk-suppressions.yaml</code> snippet for manual review.</p>
+          <h4>4. MANUAL <span class="badge err">34.4% ❌</span></h4>
+          <p><strong>Trigger:</strong> Core <code>.tsp</code> contract changes (57.7% of <code>spec change</code>) or <code>unknown</code> (77.8%).<br/><strong>Action:</strong> ❌ Unresolvable in client layer; emits <code>sdk-suppressions.yaml</code> snippet for manual review.</p>
         </div>
       </div>
     </section>
@@ -754,7 +754,7 @@
     <!-- PART 3: EMPIRICAL BREAKDOWN BY LANGUAGE -->
     <div id="part-empirical" class="section-divider">
       <h2>Part 3: Empirical Breakdown Across Go, JavaScript &amp; Python (24 Real Spec PRs)</h2>
-      <p>Complete dataset from all 24 <code>azure-rest-api-specs</code> PRs with CI <code>SDK Breaking Change Analysis</code> (44 language reports, <strong>183</strong> classified items) and <code>Mitigation</code> runs (41 reports, <strong>163</strong> evaluated items)</p>
+      <p>Verified in-repo dataset: <strong>24 / 24 PRs</strong> are direct <code>Azure/azure-rest-api-specs &rarr; main</code> branches (<strong>0 fork PRs</strong> &mdash; fork PRs are hard-blocked by <code>resolve-analysis-inputs.ts</code>) &middot; 44 Analysis reports (<strong>183</strong> items) &amp; 41 Mitigation reports (<strong>163</strong> items)</p>
     </div>
 
     <div class="kpi-grid">
@@ -1248,11 +1248,11 @@
         <tr>
           <td><strong>Speed &amp; Setup</strong></td>
           <td>
-            <span class="pro">Pro:</span> Turnkey CI gate with PR diff &amp; suppression comments.<br/>
-            <span class="con">Con:</span> <strong>5&ndash;7 min/lang</strong> + 5 SDK clones &amp; toolchains (unusable pre-PR locally).
+            <span class="pro">Pro:</span> Turnkey CI gate with PR diff &amp; suppression comments (in-repo branches).<br/>
+            <span class="con">Con:</span> <strong>5&ndash;7 min/lang</strong> + 5 SDK clones; <strong>CI blocked on fork PRs</strong> (#48441).
           </td>
           <td>
-            <span class="pro">Pro:</span> <strong>Tens of seconds</strong> locally in pure Node.js; zero external clones.<br/>
+            <span class="pro">Pro:</span> <strong>Tens of seconds</strong> locally in Node.js; works on forks &amp; pre-PR edits.<br/>
             <span class="con">Con:</span> Pre-PR advisor only; does not replace final CI release gates.
           </td>
         </tr>
